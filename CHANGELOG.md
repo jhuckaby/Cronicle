@@ -1,5 +1,12 @@
 # Cronicle Changelog
 
+## Version v0.9.149
+
+> November 28, 2026
+
+- [`d3b9895`](https://github.com/jhuckaby/cronicle/commit/d3b9895e0cc4948bbb7899c96844c13b2192b213): Version 0.9.149
+- [`e80c54d`](https://github.com/jhuckaby/cronicle/commit/e80c54dd07bdf218e3215110855d5e07a182bbbf): Fix: Replace static job log tokens with scoped, expiring credentials
+
 ## Version v0.9.148
 
 > November 27, 2026
