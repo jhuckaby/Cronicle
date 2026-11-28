@@ -12,6 +12,14 @@ Older releases stored raw API keys in categories, events, and audit records. Cat
 
 When upgrading an affected installation, revoke and replace keys that were used to create categories or events, or otherwise exposed in historical records. Update the integrations that use those keys, and review retained records and logs for cleanup. Upgrading alone does not invalidate an exposed key.
 
+## Job log tokens
+
+Job log tokens expire after 60 seconds and are signed for a specific operation, job or log path, and destination server. Watching, live downloads, archived downloads, and worker log fetch/delete each use separate scopes. The UI requests fresh tokens when opening or downloading a log, and reconnecting a watcher requests a new watch token. Expiration does not interrupt an established stream.
+
+Watch and fetch/delete tokens are single-use, with an in-memory replay cache that resets when the process restarts. Download tokens may be reused until they expire. Worker log fetch/delete uses POST with an `Authorization: Bearer` header and the log path in the request body, keeping its credentials out of URLs.
+
+Please upgrade all servers in the cluster together and reload open browser pages. The old static tokens and GET requests to the worker fetch/delete endpoint are no longer accepted.
+
 ## Chain reactions and restricted accounts
 
 Chain reactions are unavailable to non-administrator users and API Keys with either category restrictions (`cat_limit`) or server group restrictions (`grp_limit`) enabled. This applies even if the allowlist currently includes every category or server group. Administrators are exempt from the account restriction, but cannot remove an event or job's permanent restriction.

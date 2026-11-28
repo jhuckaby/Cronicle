@@ -188,7 +188,7 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		// receive job details from server, render them
 		var html = '';
 		var job = this.job = resp.job;
-		var token = this.token = resp.token;
+		var token = resp.token;
 		this.div.removeClass('loading');
 		
 		var size = get_inner_window_size();
@@ -382,8 +382,8 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		html += '<div class="subtitle" style="margin-top:15px;">';
 			html += 'Job Event Log';
 			if (job.log_file_size) html += ' (' + get_text_from_bytes(job.log_file_size, 1) + ')';
-			html += '<div class="subtitle_widget" style="margin-left:2px;"><a href="/api/app/get_job_log?id=' + job.id + '&t=' + token + '" target="_blank"><i class="fa fa-external-link">&nbsp;</i><b>View Full Log</b></a></div>';
-			html += '<div class="subtitle_widget"><a href="/api/app/get_job_log?id=' + job.id + '&t=' + token + '&download=1"><i class="fa fa-download">&nbsp;</i><b>Download Log</b></a></div>';
+		html += '<div class="subtitle_widget" style="margin-left:2px;"><a href="javascript:$P().open_log(false, false)"><i class="fa fa-external-link">&nbsp;</i><b>View Full Log</b></a></div>';
+		html += '<div class="subtitle_widget"><a href="javascript:$P().do_download_log()"><i class="fa fa-download">&nbsp;</i><b>Download Log</b></a></div>';
 			html += '<div class="clear"></div>';
 		html += '</div>';
 		
@@ -654,21 +654,40 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 	},
 	
 	do_download_log: function() {
-		// download job log file
-		var job = this.job;
-		window.location = '/api/app/get_job_log?id=' + job.id + '&t=' + this.token + '&download=1';
+		this.open_log(false, true);
+	},
+	
+	get_log_url: function(live, download, callback, error_callback) {
+		// Mint at click time, so links still work after the page has been open
+		// for longer than a minute.  Reuse the existing authorized APIs.
+		var id = this.args.id;
+		var base_url = live ? this.live_log_api_url : app.base_api_url;
+		app.api.post(live ? 'app/get_log_watch_auth' : 'app/get_job_details', { id: id, download: 1 }, function(resp) {
+			callback(base_url + '/app/' + (live ? 'get_live_job_log' : 'get_job_log') + '?id=' + id + '&t=' + encodeURIComponent(resp.token) + (download ? '&download=1' : ''));
+		}, error_callback);
+	},
+	
+	open_log: function(live, download) {
+		// Open the view tab during the click, before asynchronous token issuance,
+		// so browsers do not block it as a popup.  Downloads use the current tab.
+		var tab = download ? null : window.open('about:blank', '_blank');
+		if (!download && !tab) return;
+		if (tab) tab.opener = null;
+		this.get_log_url(live, download, function(url) {
+			if (tab) tab.location = url;
+			else window.location = url;
+		}, function(err) {
+			if (tab) tab.close();
+			app.doError(err.description);
+		});
 	},
 	
 	do_view_inline_log: function() {
 		// swap out job log size warning with IFRAME containing inline log
-		var job = this.job;
-		var html = '';
-		
-		var size = get_inner_window_size();
-		var iheight = size.height - 100;
-		html += '<iframe id="i_arch_job_log" style="width:100%; height:' + iheight + 'px; border:none;" frameborder="0" src="/api/app/get_job_log?id=' + job.id + '&t=' + this.token + '"></iframe>';
-		
-		$('#d_job_log_warning').html( html );
+		this.get_log_url(false, false, function(url) {
+			var iheight = get_inner_window_size().height - 100;
+			$('#d_job_log_warning').html('<iframe id="i_arch_job_log" style="width:100%; height:' + iheight + 'px; border:none;" frameborder="0" src="' + url + '"></iframe>');
+		});
 	},
 	
 	abort_job: function() {
@@ -1092,7 +1111,7 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 					id: job.id
 				} );
 				
-				self.setup_live_log_links(job, resp.token);
+				self.setup_live_log_links(job);
 			}); // api.post
 		} );
 		this.socket.on('connect_error', function(err) {
@@ -1259,8 +1278,8 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 		$('#d_live_mem_legend').html( html );
 	},
 	
-	setup_live_log_links: function(job, token) {
-		// now that we have the token, we can add the live log view / downlaod links
+	setup_live_log_links: function(job) {
+		// Download credentials are requested when clicked, separately from watch.
 		var remote_api_url = app.proto + job.hostname + ':' + app.port + config.base_api_uri;
 		if (config.custom_live_log_socket_url) {
 			// custom websocket URL for single-master systems behind an LB
@@ -1270,12 +1289,13 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 			// use ip if available, may work better in some setups
 			remote_api_url = app.proto + app.servers[job.hostname].ip + ':' + app.port + config.base_api_uri;
 		}
+		this.live_log_api_url = remote_api_url;
 		
 		$('#d_live_job_view_link').html( 
-			'<a href="' + remote_api_url + '/app/get_live_job_log?id=' + job.id + '&t=' + token + '" target="_blank"><i class="fa fa-external-link">&nbsp;</i><b>View Full Log</b></a>' 
+			'<a href="javascript:$P().open_log(true, false)"><i class="fa fa-external-link">&nbsp;</i><b>View Full Log</b></a>' 
 		);
 		$('#d_live_job_download_link').html( 
-			'<a href="' + remote_api_url + '/app/get_live_job_log?id=' + job.id + '&t=' + token + '&download=1"><i class="fa fa-download">&nbsp;</i><b>Download Log</b></a>' 
+			'<a href="javascript:$P().open_log(true, true)"><i class="fa fa-download">&nbsp;</i><b>Download Log</b></a>' 
 		);
 	},
 	
