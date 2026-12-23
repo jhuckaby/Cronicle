@@ -1,6 +1,6 @@
 {
 	"name": "Cronicle",
-	"version": "0.9.149",
+	"version": "0.9.150",
 	"private": true,
 	"description": "A simple, distributed task scheduler and runner with a web based UI.",
 	"author": "Joseph Huckaby <jhuckaby@gmail.com>",
@@ -34,7 +34,7 @@
 	"overrides": {
 		"nanoid": "3.3.18",
 		"basic-ftp": "6.2.6",
-		"ws": "8.21.0"
+		"ws": "8.23.0"
 	},
 	"dependencies": {
 		"async": "2.6.4",
@@ -64,7 +64,7 @@
 		"pixl-server-web": "^3.0.6",
 		"pixl-tools": "^2.0.6",
 		"pixl-webapp": "^2.0.3",
-		"sanitize-html": "2.18.1",
+		"sanitize-html": "2.18.2",
 		"shell-quote": "1.12.0",
 		"socket.io": "4.8.3",
 		"socket.io-client": "4.8.3",
