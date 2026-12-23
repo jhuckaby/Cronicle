@@ -1,5 +1,15 @@
 # Cronicle Changelog
 
+## Version v0.9.150
+
+> December 23, 2026
+
+- [`2d74bf0`](https://github.com/jhuckaby/cronicle/commit/2d74bf04ff6fe83487502fe69ca1d746f22fb8b3): Version 0.9.150
+	- Final release for Cronicle v1 -- please migrate to Cronicle v2 for continued support: https://github.com/pixlcore/xyops
+	- Bump ws override to 8.23.0 for moderate vuln fix
+	- Bump sanitize-html to v2.18.2 for moderate vuln fix
+- [`58594f3`](https://github.com/jhuckaby/cronicle/commit/58594f350f695e82b4ef43f1879367540025db71): Add end-of-life annoucement.
+
 ## Version v0.9.149
 
 > November 28, 2026
